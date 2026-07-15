@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.tmp
+*.swp
+.DS_Store
+codex_plr_heartbeat.json
+codex_plr_last_non_printing.json
+codex_plr_last_terminal.json
+plr_history.jsonl
+

@@ -1,0 +1,162 @@
+RatRig Configuration Engineering Report
+Original RatOS Baseline vs Current Custom Build
+Prepared: 2026-03-07
+
+Document Purpose
+This report summarizes the software and hardware-oriented configuration changes made from the original RatOS-style baseline configuration to the current production configuration in /Users/williamtinney/Downloads/ratrig_config.
+
+Baseline and Comparison Inputs
+- Baseline reference used: printer-20260301_122116.cfg (single-file legacy layout).
+- Intermediate reference: printer.cfg.pre_modular_20260305_083756.bak.
+- Current active design: modular include-based printer.cfg + split subsystem files.
+
+Executive Summary
+The machine has been transitioned from a monolithic, baseline RatOS-style configuration into a modular, serviceable architecture with expanded chamber control, stronger preflight/safety tooling, improved compatibility macros, adaptive meshing workflow, and persistent operational counters.
+
+Major outcomes:
+1. Configuration architecture became modular, easier to maintain and audit.
+2. Motion and kinematics controls were hardened for IDEX stability.
+3. Chamber subsystem expanded to dual heater channels plus autonomous cooling/control fan logic.
+4. Beacon contact homing workflow was integrated and stabilized.
+5. Object-cancel compatibility and operational macro tooling significantly expanded.
+6. Diagnostics/safety/precheck framework added to reduce operator error.
+
+1) Configuration Architecture Changes
+Baseline
+- Single large config with mixed concerns (motion, probing, macros, thermals, sensors).
+
+Current
+- Modular include architecture:
+  - MCU.cfg
+  - Core_Printer.cfg
+  - Motion_XY.cfg
+  - Motion_Z.cfg
+  - Toolheads.cfg
+  - Beacon.cfg
+  - Leveling.cfg
+  - System.cfg
+  - Heated_Chamber.cfg
+  - RGB.cfg
+  - Gcode_Macro.cfg
+
+Impact
+- Faster troubleshooting by subsystem.
+- Lower risk when editing one domain (motion vs heaters vs macros).
+- Cleaner versioning and rollback strategy.
+
+2) Kinematics and Motion Control Changes
+- Kinematics retained as hybrid_corexy_ratrig.
+- Sensorless XY homing implemented using TMC virtual endstops and diag pins.
+- Dual-carriage behavior explicitly controlled for IDEX stability.
+- Z tuning adjusted:
+  - microsteps moved to 16 on Z axis stack for stability/consistency.
+  - homing_retract_dist configured for probe-based Z operation.
+
+Operational effect
+- Better repeatability in XY homing behavior and IDEX mode transitions.
+- More deterministic Z behavior with probe-based endstop strategy.
+
+3) Probing, Homing, and Mesh Strategy
+Baseline
+- Included static Beacon model section in config body and homing override patterns.
+
+Current
+- Beacon contact-capable homing integrated with safer pre/post homing hooks.
+- Beacon model ownership moved to SAVE_CONFIG-managed block (to avoid conflicts).
+- Adaptive mesh workflow introduced via macro-driven sequence:
+  - G28 -> Z tilt -> G28 Z -> BED_MESH_CALIBRATE ADAPTIVE=1.
+
+Important correction made
+- Removed static [beacon model default] from include file to resolve SAVE_CONFIG conflicts.
+
+Operational effect
+- Reduced config write conflicts.
+- Repeatable mesh workflow suitable for day-to-day operation.
+
+4) Chamber Thermal System (Dual Heater Expansion)
+Current chamber stack includes:
+- chamber_heater1 + chamber_heater2 (configured as dual independent heater_generic channels).
+- chamber1_safety + chamber2_safety thermistors.
+- heater_fan chamber1_fan + chamber2_fan for heater-associated airflow.
+- fan_generic chamber_cooling_fan for active cooling management.
+- fan_generic controller_fan with auto logic.
+
+Control logic added
+- CHAMBER_HEAT / CHAMBER_OFF control macros.
+- Autonomous cooling logic with thresholds and safety forcing.
+- Controller fan auto-state macros.
+
+Operational effect
+- Chamber behavior is now multi-channel and policy-driven, not just static outputs.
+- Better thermal safety posture with explicit safety sensors and forced cooling paths.
+
+5) Toolhead and Filament Handling Enhancements
+- T0/T1 toolboard definitions retained and stabilized.
+- Added/retained runout and motion sensing on both tools.
+- Added service macros:
+  - FILAMENT_LOAD
+  - FILAMENT_UNLOAD
+  - tool selector helper
+
+Operational effect
+- Reduced manual procedure variability during filament service.
+
+6) Macro System Expansion
+New/updated macro classes include:
+
+A) Compatibility
+- M106/M107 slicer fan compatibility.
+- M486 exclude-object compatibility for Klipper object cancel workflows.
+
+B) Calibration/Start
+- ADAPTIVE_MESH
+- HEAT_SOAK_CALIBRATE
+- START_PRINT_ADV
+
+C) Diagnostics and Safety
+- PRINTER_HEALTH
+- SENSOR_STATUS
+- SAFE_STOP_ALL
+
+D) Preflight Gatekeeping
+- PRECHECK_REPORT
+- PRECHECK_ENFORCE (hard fail using action_raise_error)
+
+E) Operations Analytics
+- save_variables integration in System.cfg
+- OPS_COUNTER_START / STATUS / SET
+- OPS_MAINTENANCE_CHECK interval reminder
+
+Operational effect
+- Shifts process from manual/tribal knowledge to repeatable, enforceable workflows.
+
+7) Camera and Sync Workflow Hardening
+Outside printer.cfg but in supporting ops tooling:
+- Sync script improved with SSH timeout/keepalive and rsync compatibility fallback for older macOS rsync.
+- Camera config files protected by sync excludes to avoid accidental overwrite.
+
+Operational effect
+- Reduced regression risk during config deployment.
+
+8) Items intentionally staged/not active
+- Resonance/input shaper scaffold was prepared but disabled after runtime validation showed resonance commands unavailable in current Klipper build.
+- This preserves clean restarts while keeping future path documented.
+
+9) Risk and Maintenance Notes
+- PRECHECK_ENFORCE currently validates filament sensor truth-state strictly per selected tool.
+- If T1 switch remains false while motion sensor true, TOOL=1 precheck will fail by design.
+- Adaptive mesh SAVE behavior should generally be SAVE=0 for normal operation.
+
+10) Recommended Next Engineering Steps
+1. Resolve T1 switch state (wiring/polarity/placement) and re-validate PRECHECK_ENFORCE TOOL=1.
+2. Integrate START_PRINT_ADV in slicer profile once printing path is restored.
+3. Re-enable resonance only after confirming firmware support (Beacon accel or ADXL path).
+4. Build a formal maintenance interval policy around OPS_MAINTENANCE_CHECK thresholds.
+
+Appendix: Primary Current Config Files
+- /Users/williamtinney/Downloads/ratrig_config/printer.cfg
+- /Users/williamtinney/Downloads/ratrig_config/Gcode_Macro.cfg
+- /Users/williamtinney/Downloads/ratrig_config/Heated_Chamber.cfg
+- /Users/williamtinney/Downloads/ratrig_config/Beacon.cfg
+- /Users/williamtinney/Downloads/ratrig_config/System.cfg
+- /Users/williamtinney/Downloads/ratrig_config/Leveling.cfg

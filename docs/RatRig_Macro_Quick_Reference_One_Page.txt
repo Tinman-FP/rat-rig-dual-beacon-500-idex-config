@@ -1,0 +1,60 @@
+RatRig Macro Quick Reference (One Page)
+Generated: 2026-03-07
+
+Core Daily Macros
+- PRINTER_HEALTH
+  Purpose: Quick status snapshot (temps/targets/fans/homing/active tool/counter).
+
+- SENSOR_STATUS
+  Purpose: Filament switch + motion sensors and chamber safety thermistors.
+
+- SAFE_STOP_ALL
+  Purpose: Immediate safe state (heaters off, chamber off, fans controlled to safe defaults).
+
+Preflight Macros
+- PRECHECK_REPORT TOOL=0|1
+  Purpose: Read-only readiness summary.
+
+- PRECHECK_ENFORCE TOOL=0|1 [REQUIRE_HOMED=1]
+  Purpose: Hard gate before print. Raises error on fail.
+  Notes:
+  - Requires XYZ homed unless REQUIRE_HOMED=0.
+  - TOOL=1 currently fails if T1 switch/motion pair is not both true.
+
+Mesh / Calibration
+- ADAPTIVE_MESH [SAVE=0|1] [PROBE_COUNT=7,7]
+  Purpose: G28 -> z-tilt -> G28 Z -> adaptive mesh.
+  Recommended: SAVE=0 for normal run-to-run operation.
+
+- HEAT_SOAK_CALIBRATE BED=<temp> CHAMBER=<temp> SOAK_MIN=<min>
+  Purpose: Heat/soak then home/tilt/Z-home/mesh.
+
+- START_PRINT_ADV BED=<bed> HOTEND=<hotend> CHAMBER=<temp> SOAK_MIN=<min>
+  Purpose: Counter + maintenance check + soak/calibration + adaptive mesh + nozzle heat.
+
+Filament Service
+- FILAMENT_LOAD TOOL=0|1 TEMP=220 LEN=140 SPEED=6
+- FILAMENT_UNLOAD TOOL=0|1 TEMP=220 LEN=160 SPEED=8
+
+Usage / Maintenance Counters
+- OPS_COUNTER_STATUS
+- OPS_COUNTER_SET N=<count>
+- OPS_MAINTENANCE_CHECK EVERY=<interval>
+
+Object Cancel Compatibility
+- M486
+  Purpose: Marlin object-cancel compatibility mapped to Klipper exclude_object.
+
+Recommended Pre-Print Sequence
+1) G28
+2) PRECHECK_ENFORCE TOOL=0 (or TOOL=1)
+3) START_PRINT_ADV ... (from slicer start gcode)
+
+Emergency Sequence
+- SAFE_STOP_ALL
+
+Sync + Reload
+- Mac sync:
+  RATRIG_PI_HOST=<PI_IP> /Users/williamtinney/Applications/Flightops_Tracker/scripts/sync_ratrig.sh
+- Printer reload:
+  RESTART

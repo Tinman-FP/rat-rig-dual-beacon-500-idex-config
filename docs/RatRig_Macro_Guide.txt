@@ -1,0 +1,106 @@
+RatRig Macro Guide
+
+Generated: 2026-03-07
+
+Where They Live
+- Main macro file: /Users/williamtinney/Downloads/ratrig_config/Gcode_Macro.cfg
+- Beacon homing guard update: /Users/williamtinney/Downloads/ratrig_config/Beacon.cfg (_HOME_PRE_AXIS)
+- Persistent variables support: /Users/williamtinney/Downloads/ratrig_config/System.cfg ([save_variables])
+
+1) Object Cancel
+- Macro: M486
+- Location: Gcode_Macro.cfg
+- Purpose: Marlin-style object cancel compatibility for Klipper exclude_object.
+- Usage: Usually slicer/UI-driven; normally not run manually.
+
+2) Tool / Leveling / Start Workflow
+- Macro: _SELECT_TOOL TOOL=0|1
+- Purpose: Selects safe T0/T1 carriage + extruder context for service macros.
+
+- Macro: ADAPTIVE_MESH [SAVE=0|1] [PROBE_COUNT=7,7]
+- Purpose: G28 -> Z tilt -> G28 Z -> adaptive mesh.
+- Typical usage: ADAPTIVE_MESH SAVE=0
+- Note: SAVE=1 triggers SAVE_CONFIG/restart behavior.
+
+- Macro: HEAT_SOAK_CALIBRATE BED=<temp> CHAMBER=<temp> SOAK_MIN=<minutes>
+- Purpose: Heat/soak, then home/tilt/Z-home/mesh.
+- Example: HEAT_SOAK_CALIBRATE BED=60 CHAMBER=0 SOAK_MIN=10
+
+- Macro: START_PRINT_ADV BED=<bed> HOTEND=<nozzle> CHAMBER=<temp> SOAK_MIN=<min>
+- Purpose: Counter increment + maintenance check + soak/calibration + adaptive mesh + nozzle heat.
+- Best use: put this in slicer start gcode.
+
+3) Filament Service
+- Macro: FILAMENT_LOAD TOOL=0|1 TEMP=220 LEN=140 SPEED=6
+- Purpose: Tool-aware heated load.
+
+- Macro: FILAMENT_UNLOAD TOOL=0|1 TEMP=220 LEN=160 SPEED=8
+- Purpose: Tool-aware heated unload with small pre-push.
+
+4) Resonance Helper
+- Macro: RUN_RESONANCE_TEST
+- Purpose: Wrapper for TEST_RESONANCES X/Y.
+- Current status: your current Klipper build does not expose resonance commands, so this is parked for now.
+
+5) Counters and Maintenance Interval
+- Macro: OPS_COUNTER_START
+- Purpose: Increment persistent print counter.
+- Usually called by START_PRINT_ADV.
+
+- Macro: OPS_COUNTER_STATUS
+- Purpose: Show counter value.
+
+- Macro: OPS_COUNTER_SET N=<count>
+- Purpose: Manually set counter.
+
+- Macro: OPS_MAINTENANCE_CHECK EVERY=<interval>
+- Purpose: Reminder when count hits interval (for maintenance cadence).
+
+6) Diagnostics and Safety
+- Macro: PRINTER_HEALTH
+- Purpose: Snapshot of temps, targets, fans, homed state, active extruder, and counter.
+
+- Macro: SENSOR_STATUS
+- Purpose: Filament sensor states + chamber safety thermistors.
+
+- Macro: SAFE_STOP_ALL
+- Purpose: Immediate heater/fan safe-stop routine.
+
+7) Preflight Checks
+- Macro: PRECHECK_REPORT TOOL=0|1
+- Purpose: Read-only readiness report.
+
+- Macro: PRECHECK_ENFORCE TOOL=0|1 [REQUIRE_HOMED=1]
+- Purpose: Hard gate before print; raises error on failed conditions.
+- Notes:
+  - REQUIRE_HOMED=1 (default) requires XYZ homed.
+  - REQUIRE_HOMED=0 allows sensor-only validation.
+  - Current known state: TOOL=1 may fail until T1 switch/motion pair is corrected.
+
+Recommended Usage Flow
+1. General health check
+   - PRINTER_HEALTH
+   - SENSOR_STATUS
+
+2. Before a print
+   - G28
+   - PRECHECK_ENFORCE TOOL=0 (or TOOL=1)
+
+3. Calibration run
+   - ADAPTIVE_MESH SAVE=0
+
+4. Filament servicing
+   - FILAMENT_LOAD / FILAMENT_UNLOAD
+
+5. Emergency/safe shutdown
+   - SAFE_STOP_ALL
+
+6. Track usage and maintenance cadence
+   - OPS_COUNTER_STATUS
+   - OPS_MAINTENANCE_CHECK EVERY=100
+
+Important Notes
+- ADAPTIVE_MESH with SAVE=0 still applies to the immediate next print/session.
+- SAVE_CONFIG is only needed for persistence across restart/power cycle.
+- Beacon model conflicts were resolved by letting SAVE_CONFIG own beacon model values in printer.cfg.
+

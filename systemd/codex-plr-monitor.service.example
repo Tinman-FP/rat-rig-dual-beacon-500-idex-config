@@ -1,13 +1,19 @@
 [Unit]
 Description=Rat Rig Codex host-side PLR snapshot monitor
-After=moonraker.service
+Wants=network-online.target
+After=network-online.target moonraker.service
 
 [Service]
 Type=simple
-ExecStart=/home/pi/printer_data/config/scripts/codex_plr_monitor.py --url http://127.0.0.1:7125 --state-dir /home/pi/printer_data/config/codex_plr
-Restart=on-failure
+User=pi
+Group=pi
+WorkingDirectory=/home/pi/printer_data/config
+ExecStart=/usr/bin/python3 /home/pi/printer_data/config/scripts/codex_plr_monitor.py --moonraker http://127.0.0.1:7125 --state-dir /home/pi/printer_data/config/codex_plr --gcodes-dir /home/pi/printer_data/gcodes --interval 2.0
+Restart=always
 RestartSec=5
+Nice=10
+IOSchedulingClass=idle
+IOSchedulingPriority=7
 
 [Install]
-WantedBy=default.target
-
+WantedBy=multi-user.target

@@ -133,9 +133,19 @@ class DualCarriages:
     def get_status(self, eventtime=None):
         status = {'carriages' : {dc.get_name() : dc.mode
                                  for dc in self.dc_rails.values()}}
+        pos = self.printer.lookup_object('toolhead').get_position()
+        positions = [dc.get_axis_position(pos)
+                     for dc in self.dc_rails.values()]
+        status['carriage_positions'] = {
+            dc.get_name(): dc.get_axis_position(pos)
+            for dc in self.dc_rails.values()
+        }
         if len(self.dc_rails) == 2:
             status.update({('carriage_%d' % (i,)) : dc.mode
                            for i, dc in enumerate(self.dc_rails.values())})
+            status.update({('carriage_%d_position' % (i,)) : positions[i]
+                           for i in range(2)})
+            status['axes_positions'] = positions
         return status
     def get_kin_range(self, toolhead, axis):
         pos = toolhead.get_position()

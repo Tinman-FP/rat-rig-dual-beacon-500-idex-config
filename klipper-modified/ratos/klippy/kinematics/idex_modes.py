@@ -78,8 +78,14 @@ class DualCarriages:
         # Restore the original rails ordering
         self.toggle_active_dc_rail(0)
     def get_status(self, eventtime=None):
-        return {('carriage_%d' % (i,)) : dc.mode
-                for (i, dc) in enumerate(self.dc)}
+        pos = self.printer.lookup_object('toolhead').get_position()
+        axes_positions = [dc.get_axis_position(pos) for dc in self.dc]
+        status = {('carriage_%d' % (i,)) : dc.mode
+                  for (i, dc) in enumerate(self.dc)}
+        status.update({('carriage_%d_position' % (i,)) : axes_positions[i]
+                       for i in range(len(axes_positions))})
+        status['axes_positions'] = axes_positions
+        return status
     def get_kin_range(self, toolhead, mode):
         pos = toolhead.get_position()
         axes_pos = [dc.get_axis_position(pos) for dc in self.dc]

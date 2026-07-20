@@ -12,6 +12,12 @@ Installed pieces:
 - `codex_plr_tool.py`: reads the last snapshot and writes a staged recovery
   plan.
 - `codex-plr-monitor.service`: user-level systemd service for the monitor.
+- `Gcode_Macro.cfg`: fail-closed `RESUME_INTERRUPTED`,
+  `CODEX_PLR_PRECHECK`, locked `CODEX_PLR_START`, and boot-time
+  `DETECT_INTERRUPTION`. For IDEX safety, PLR also tracks both T0 and T1
+  carriage positions and refuses precheck if either one is unknown.
+- `PLR_Shell.cfg`: optional shell bridge for running the host tool from Klipper
+  after `gcode_shell_command` is installed.
 
 Snapshot files are written under:
 
@@ -21,6 +27,7 @@ Useful commands on the Rat Rig:
 
 ```bash
 ~/printer_data/config/scripts/codex_plr_tool.py status
+~/printer_data/config/scripts/codex_plr_tool.py precheck
 ~/printer_data/config/scripts/codex_plr_tool.py make-plan
 ```
 
@@ -28,3 +35,6 @@ The generated plan intentionally comments out the final `M23` / `M26` / `M24`
 resume commands. Do the physical validation first: part still bonded, XY safe to
 home, Z reference re-established safely, no blob at the nozzle, and enough heat
 to continue.
+
+See `RATRIG_PLR_HARDENING_2026-07-20.md` for install/validation details and the
+remaining virtual SD durability patch notes.
